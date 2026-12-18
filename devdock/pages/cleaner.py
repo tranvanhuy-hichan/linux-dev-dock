@@ -284,7 +284,7 @@ class CleanerPage(Page):
                 title, desc, icon = {
                     'idle': ('Chưa quét', 'Kết quả sẽ hiện ở đây.', 'edit-clear-all-symbolic'),
                     'scanning': ('Đang tìm rác trên máy…', 'Việc này có thể mất vài chục giây.', 'system-search-symbolic'),
-                }.get(self.phase, ('Máy đang sạch', 'Không còn gì đáng dọn.', 'emblem-ok-symbolic'))
+                }.get(self.phase, ('Máy đang sạch', 'Không còn gì đáng dọn.', 'object-select-symbolic'))
             else:
                 title, desc, icon = 'Không có mục nào khớp', 'Thử đổi từ khoá hoặc bộ lọc.', 'edit-find-symbolic'
             self.empty.set_title(title)

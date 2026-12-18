@@ -1,4 +1,4 @@
-"""Port Manager: mọi cổng đang lắng nghe, ai giữ cổng (process / dev service / container / project), dừng an toàn, cảnh báo trùng cổng."""
+"""Port Manager: mọi cổng đang lắng nghe, ai giữ cổng (process / container / project), dừng an toàn."""
 import gi
 
 gi.require_version('Gtk', '4.0')
@@ -8,12 +8,11 @@ from gi.repository import Adw, Gio, Gtk  # noqa: E402
 from ..lib import dockercli as D  # noqa: E402
 from ..lib import ports as PT  # noqa: E402
 from ..lib import projects as P  # noqa: E402
-from ..ui import DataTable, InfoStrip, Page, SelectionBar, bg, button, content_box, copy_text, esc, hbox, icon_btn, label, toolbar, vbox  # noqa: E402
+from ..ui import DataTable, Page, SelectionBar, bg, button, content_box, copy_text, esc, hbox, icon_btn, label, toolbar, vbox  # noqa: E402
 from .sysmon import card, confirm  # noqa: E402
 
-OK, WARN, DIM, ACC = '#26a269', '#e5a50a', '#9a9996', '#3584e4'
-FILTERS = [('all', 'Tất cả'), ('dev', 'Dev & project'), ('docker', 'Docker'), ('public', 'Mở ra mạng')]
-KIND_TXT = {'service': 'Dev service', 'container': 'Container', 'project': 'Project', 'process': 'Process'}
+OK, WARN, DIM, ACC = '#5eead4', '#fbbf24', '#9a9996', '#d7f55e'
+FILTERS = [('all', 'Tất cả'), ('dev', 'Project'), ('docker', 'Docker'), ('public', 'Mở ra mạng')]
 
 
 def span(color, text):
@@ -22,7 +21,7 @@ def span(color, text):
 
 def match(row, flt):
     if flt == 'dev':
-        return row['kind'] == 'service' or bool(row['project'])
+        return bool(row['project'])
     if flt == 'docker':
         return row['kind'] == 'container'
     if flt == 'public':
@@ -40,13 +39,10 @@ class PortsPage(Page):
         root = content_box()
         root.set_margin_bottom(0)
         stats = hbox(12, homogeneous=True)
-        self.c_all, self.c_dev, self.c_dock, self.c_pub = (card('Cổng đang nghe', '—', ''), card('Dev & project', '—', ''), card('Docker', '—', ''), card('Mở ra mạng', '—', ''))
+        self.c_all, self.c_dev, self.c_dock, self.c_pub = (card('Cổng đang nghe', '—', ''), card('Project', '—', ''), card('Docker', '—', ''), card('Mở ra mạng', '—', ''))
         for c in (self.c_all, self.c_dev, self.c_dock, self.c_pub):
             stats.append(c[0])
         root.append(stats)
-
-        self.warn = InfoStrip('warning')
-        root.append(self.warn)
 
         self.search = Gtk.SearchEntry(placeholder_text='Tìm theo cổng, process, project…', hexpand=True)
         self.tg = Adw.ToggleGroup()
@@ -92,9 +88,7 @@ class PortsPage(Page):
         if self.busy:
             return
         self.busy = True
-        svcs = list(self.window.store['services'])
-        mgr = {s['id']: self.window.services.status(s['id']) for s in svcs}
-        paths = self.proj_paths + [s['cwd'] for s in svcs]
+        paths = list(self.proj_paths)
         conts = list(self.containers)
 
         def done(rows, err):
@@ -103,8 +97,8 @@ class PortsPage(Page):
                 self.toast(err or 'Không đọc được danh sách cổng')
                 return
             self.rows = rows
-            self.render(svcs)
-        bg(lambda: PT.snapshot(svcs, mgr, conts, paths), done)
+            self.render()
+        bg(lambda: PT.snapshot(containers=conts, project_paths=paths), done)
 
     def refresh_projects(self):
         if self.pbusy:
@@ -116,6 +110,7 @@ class PortsPage(Page):
             self.pbusy = False
             if res is not None:
                 self.proj_paths = res
+                self.refresh()
         bg(lambda: [p if isinstance(p, str) else p['path'] for p in P.find_projects(roots)], done)
 
     def refresh_docker(self):
@@ -137,9 +132,9 @@ class PortsPage(Page):
 
     def set_filter(self, flt):
         self.flt = flt or 'all'
-        self.render(None)
+        self.render()
 
-    def render(self, svcs):
+    def render(self):
         rows = self.rows
         shown = [r for r in rows if match(r, self.flt)]
         self.table.set_rows(shown)
@@ -148,7 +143,7 @@ class PortsPage(Page):
         self.c_all[2].set_text(f'{len(tcp)} TCP · {len(rows) - len(tcp)} UDP')
         dev = [r for r in rows if match(r, 'dev')]
         self.c_dev[1].set_text(str(len(dev)))
-        self.c_dev[2].set_text(f"{sum(1 for r in rows if r['kind'] == 'service')} dev service")
+        self.c_dev[2].set_text('cổng thuộc dự án')
         dock = [r for r in rows if r['kind'] == 'container']
         self.c_dock[1].set_text(str(len(dock)) if self.docker_ok is not False else '—')
         self.c_dock[2].set_text('container đang chạy' if self.docker_ok is not False else 'Docker không khả dụng')
@@ -156,21 +151,6 @@ class PortsPage(Page):
         self.c_pub[1].set_text(str(len(pub)))
         self.c_pub[2].set_text('nghe trên mọi địa chỉ' if pub else 'chỉ localhost')
         self.set_subtitle(f'{len(rows)} cổng')
-        self.render_conflicts(svcs if svcs is not None else list(self.window.store['services']))
-
-    def render_conflicts(self, svcs):
-        running = {s['id'] for s in svcs if self.window.services.is_running(s['id'])}
-        cs = PT.conflicts(svcs, self.rows, running)
-        if not cs:
-            self.warn.set_visible(False)
-            return
-        c = cs[0]
-        more = f' (+{len(cs) - 1} cảnh báo khác)' if len(cs) > 1 else ''
-        self.warn.show(c['detail'] + more, '\n'.join(x['detail'] for x in cs), 'Chọn cổng' if c['level'] == 'busy' else None, lambda: self.focus_port(c['port']))
-
-    def focus_port(self, port):
-        self.search.set_text(str(port))
-        self.tg.set_active_name('all')
 
     # ---- thao tác
     def on_select(self, d):

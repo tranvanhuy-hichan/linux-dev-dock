@@ -1,4 +1,4 @@
-"""Test mục gộp ở sidebar: 7 mục, 14 trang con mở được bằng id cũ, tab ở thanh tiêu đề, nút header theo trang con."""
+"""Kiểm tra menu nhóm, trang con và bộ chọn thả xuống của Synk."""
 from uihelp import check, pump, wait_for
 
 
@@ -6,8 +6,16 @@ def hubs_tests(win):
     from gi.repository import Adw, Gtk
     from devdock.app import MODULES, TOOL_HUB, TOOLS
     rows = win.nav_rows()
-    check('sidebar has 7 entries', len(rows) == 7 and [r.mid for r in rows] == ['dashboard', 'project', 'run', 'docker', 'data', 'system', 'ollama'], str([r.mid for r in rows]))
-    check('every old module id still resolves', len(TOOL_HUB) == 15 and set(TOOL_HUB.values()) == {'project', 'run', 'data', 'system'})
+    check('navigation has the requested eight tools',
+          [r.mid for r in rows] == ['dashboard', 'project', 'logs', 'ports', 'docker', 'database', 'system', 'cleaner'],
+          str([r.mid for r in rows]))
+    check('cleanup is a standalone header button', win.module_buttons['cleaner'].get_parent() is not win.top_nav
+          and win.module_buttons['cleaner'].get_mapped())
+    check('main navigation has no scrolling container', not isinstance(win.top_nav.get_parent(), Gtk.ScrolledWindow))
+    check('remaining group tools are correct', set(TOOL_HUB) == {'projects', 'git', 'env', 'perf', 'memory'})
+    removed = {'deps', 'services', 'api', 'watch', 'sysmon', 'ollama', 'secrets'}
+    check('removed tools are unavailable', not removed.intersection(TOOL_HUB)
+          and not removed.intersection(win.module_buttons) and not hasattr(win, 'watch') and not hasattr(win, 'services'))
     # mọi trang con mở được bằng id cũ, được đăng ký trong window.pages và hiện ra
     for hub, tools in TOOLS.items():
         for tid, title, _icon, _spec in tools:
@@ -19,22 +27,43 @@ def hubs_tests(win):
     # thanh tiêu đề: bộ chuyển tab của mục gộp, nút của trang con thay đổi theo tab
     win.select_module('project')
     hub = win.pages['project']
-    check('header title is the hub tab switcher', win.head.get_title_widget() is hub.switcher and isinstance(hub.switcher, Adw.ViewSwitcher))
+    check('project tools use the top navigation menu', isinstance(win.module_buttons['project'], Gtk.MenuButton)
+          and win.head.get_title_widget() is not hub.switcher)
+    popover = win.module_buttons['project'].get_popover()
+    rows = popover.get_child()
+    check('all project tools have icons in the menu', all(
+        win.tool_menu_items[tid].get_parent() is rows
+        and isinstance(win.tool_menu_items[tid].get_child().get_first_child(), Gtk.Image)
+        for tid, *_ in TOOLS['project']))
     tabs = [hub.stack.get_pages().get_item(i).get_name() for i in range(hub.stack.get_pages().get_n_items())]
-    check('project hub tabs', tabs == ['projects', 'git', 'deps', 'secrets', 'env'], str(tabs))
-    win.select_module('git')
+    check('project hub tabs', tabs == ['projects', 'git', 'env'], str(tabs))
+    popover.popup()
+    pump(80)
+    win.tool_menu_items['git'].emit('clicked')
+    check('menu selection shows a checkmark', win.tool_menu_indicators['git'].get_opacity() == 1
+          and win.tool_menu_indicators['projects'].get_opacity() == 0)
     git = win.pages['git']
     check('git header buttons shown', all(w.get_mapped() and w.get_root() is win for w in git.hdr_end) and len(git.hdr_end) == 2)
-    win.select_module('secrets')
-    check('switching tab swaps header buttons', all(w.get_parent() is None for w in git.hdr_end) and all(w.get_mapped() and w.get_root() is win for w in win.pages['secrets'].hdr_end))
+    win.select_module('env')
+    check('switching tab swaps header buttons', all(w.get_parent() is None for w in git.hdr_end) and all(w.get_mapped() and w.get_root() is win for w in win.pages['env'].hdr_end))
     # trang con có bộ chuyển phụ: nằm ở đầu nội dung chứ không chen vào header
+    win.select_module('git')
     sub = git.hdr_title
-    check('git sub-switcher moved into content', sub is not None and sub.get_parent() is not win.head and sub.get_root() is win)
-    win.select_module('sysmon')
-    sysm = win.pages['sysmon']
-    check('sysmon inner tabs still work', sysm.hdr_title.get_parent() is not win.head and sysm.hdr_title.get_root() is win)
-    inner = [sysm.stack.get_pages().get_item(i).get_name() for i in range(sysm.stack.get_pages().get_n_items())]
-    check('sysmon keeps only non-duplicate tabs', inner == ['overview', 'disks', 'net'], str(inner))
+    compact = getattr(sub, '_compact_control', None)
+    check('git has a compact subview selector', isinstance(compact, Gtk.DropDown) and compact.get_mapped()
+          and not hub.inner_rows['git'].get_visible())
+    compact.set_selected(1)
+    check('dropdown changes Git view', sub.get_active_name() == 'history')
+    sub.set_active_name('changes')
+    check('Git view changes update dropdown', compact.get_selected() == 0)
+    win.select_module('cleaner')
+    cleaner = win.pages['cleaner']
+    check('cleaner opens directly', win.current == 'cleaner' and cleaner.get_mapped())
+    compact = getattr(cleaner.hdr_title, '_compact_control', None)
+    check('cleaner subviews have a compact selector', isinstance(compact, Gtk.DropDown) and compact.get_mapped())
+    compact.set_selected(1)
+    check('dropdown changes cleanup subview', cleaner.stack.get_visible_child_name() == 'tree')
+    cleaner.stack.set_visible_child_name('list')
     # chỉ trang đang hiện mới chạy timer: tab khác không bị chạy ngầm
     win.select_module('ports')
     pg_ports = win.pages['ports']
@@ -61,7 +90,9 @@ def hubs_tests(win):
     finally:
         Palette.__init__ = orig
     check('palette lists hubs and their tools', 'Mở Dự án' in labels and 'Mở Git' in labels and 'Mở Port Manager'.replace('Port Manager', 'Cổng mạng') in labels, str(labels[:8]))
-    check('Ctrl+1..7 actions exist', all(win.lookup_action(f'go-{m[0]}') is not None for m in MODULES))
+    check('Ctrl+1..8 actions exist', all(win.lookup_action(f'go-{m[0]}') is not None for m in MODULES))
+    check('removed tools are absent from palette',
+          not {'Mở Dependency', 'Mở Services', 'Mở API Tester', 'Mở Cảnh báo', 'Mở Tài nguyên', 'Mở Ollama', 'Mở Secrets'}.intersection(labels))
     win.select_module('dashboard')
 
 

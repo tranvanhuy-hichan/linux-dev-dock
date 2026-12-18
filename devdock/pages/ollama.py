@@ -178,7 +178,7 @@ class OllamaPage(Page):
         self.stack = Adw.ViewStack(vexpand=True)
         self.hdr_title = Adw.ViewSwitcher(stack=self.stack, policy=Adw.ViewSwitcherPolicy.WIDE)
         self.hdr_end = [icon_btn('view-refresh-symbolic', 'Làm mới', lambda: self.refresh(True)), icon_btn('preferences-system-symbolic', 'Địa chỉ máy chủ Ollama…', self.host_dialog)]
-        self.stack.add_titled_with_icon(self._chat(), 'chat', 'Chat', 'chat-bubble-text-symbolic')
+        self.stack.add_titled_with_icon(self._chat(), 'chat', 'Chat', 'chat-message-new-symbolic')
         self.stack.add_titled_with_icon(self._models(), 'models', 'Models', 'package-x-generic-symbolic')
         self.down = Adw.StatusPage(icon_name='network-offline-symbolic', title='Không kết nối được Ollama', vexpand=True)
         bx = hbox(8, halign=Gtk.Align.CENTER)
@@ -303,7 +303,7 @@ class OllamaPage(Page):
         self.mbar = SelectionBar()
         self.mb = {}
         mk = lambda k, t, ic, fn, css=None: self.mb.setdefault(k, button(t, icon=ic, css=css, on=fn))
-        self.mbar.add(mk('chat', 'Chat', 'chat-bubble-text-symbolic', self.chat_with, ['suggested-action']), linked(mk('info', 'Chi tiết', 'dialog-information-symbolic', self.details), mk('update', 'Cập nhật', 'folder-download-symbolic', self.update_model),
+        self.mbar.add(mk('chat', 'Chat', 'chat-message-new-symbolic', self.chat_with, ['suggested-action']), linked(mk('info', 'Chi tiết', 'dialog-information-symbolic', self.details), mk('update', 'Cập nhật', 'folder-download-symbolic', self.update_model),
                                                                                                                  mk('unload', 'Dỡ khỏi RAM', 'media-eject-symbolic', self.unload)), mk('del', 'Xoá', 'user-trash-symbolic', self.delete, ['destructive-action']))
         outer.append(self.mbar)
         return outer
@@ -455,7 +455,7 @@ class OllamaPage(Page):
         # --- vùng tin nhắn
         self.msgs_box = vbox(14, margin_top=8, margin_bottom=12, margin_start=16, margin_end=16)
         self.msg_sw = Gtk.ScrolledWindow(child=self.msgs_box, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
-        self.empty_chat = Adw.StatusPage(icon_name='chat-bubble-text-symbolic', title='Bắt đầu trò chuyện', vexpand=True)
+        self.empty_chat = Adw.StatusPage(icon_name='chat-message-new-symbolic', title='Bắt đầu trò chuyện', vexpand=True)
         self.chat_stack = Gtk.Stack(vexpand=True)
         self.chat_stack.add_named(self.empty_chat, 'empty')
         self.chat_stack.add_named(self.msg_sw, 'msgs')

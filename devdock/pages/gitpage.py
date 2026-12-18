@@ -12,7 +12,7 @@ from ..lib import projects as P  # noqa: E402
 from ..ui import (DataTable, InfoStrip, Page, SelectionBar, bg, button, content_box, debounce, esc, hbox, icon_btn, label, linked, toolbar, ui, vbox)  # noqa: E402
 from .sysmon import confirm  # noqa: E402
 
-OK, WARN, BAD, DIM, INFO = '#26a269', '#e5a50a', '#e01b24', '#9a9996', '#3584e4'
+OK, WARN, BAD, DIM, INFO = '#5eead4', '#fbbf24', '#fb7185', '#9a9996', '#d7f55e'
 AREA = {'staged': ('Đã stage', OK), 'unstaged': ('Chưa stage', WARN), 'untracked': ('Mới', INFO), 'conflict': ('Xung đột', BAD)}
 
 
@@ -246,8 +246,8 @@ class PushAllDialog(Adw.Dialog):
         hdr.pack_end(self.go)
         tv.add_top_bar(hdr)
         self.stack = Gtk.Stack()
-        self.stack.add_named(Adw.StatusPage(icon_name='emblem-synchronizing-symbolic', title='Đang kiểm tra các repo…'), 'wait')
-        self.empty = Adw.StatusPage(icon_name='emblem-ok-symbolic', title='Không có repo nào cần push', description='Mọi repo có upstream đều đã đồng bộ.')
+        self.stack.add_named(Adw.StatusPage(icon_name='view-refresh-symbolic', title='Đang kiểm tra các repo…'), 'wait')
+        self.empty = Adw.StatusPage(icon_name='object-select-symbolic', title='Không có repo nào cần push', description='Mọi repo có upstream đều đã đồng bộ.')
         self.stack.add_named(self.empty, 'empty')
         self.box = vbox(10, margin_top=10, margin_bottom=12, margin_start=12, margin_end=12)
         self.info = label('', ['dim-label'], xalign=0, wrap=True)
@@ -273,7 +273,7 @@ class PushAllDialog(Adw.Dialog):
             row.set_activatable_widget(chk)
             self.grp.add(row)
             self.rows[p['path']] = (row, chk, p)
-        self.info.set_text('Đẩy tuần tự từng repo. DevDock không bao giờ force-push: repo bị từ chối sẽ được báo lỗi để bạn Pull trước.')
+        self.info.set_text('Đẩy tuần tự từng repo. Synk không bao giờ force-push: repo bị từ chối sẽ được báo lỗi để bạn Pull trước.')
         self.count()
         self.stack.set_visible_child_name('list')
 
@@ -353,7 +353,7 @@ class GitPage(Page):
         names.append(self.title)
         names.append(self.sub)
         head.append(names)
-        self.b_fetch = button('Fetch', icon='emblem-synchronizing-symbolic', on=lambda: self.op(G.fetch, 'Đã fetch'))
+        self.b_fetch = button('Fetch', icon='view-refresh-symbolic', on=lambda: self.op(G.fetch, 'Đã fetch'))
         self.b_pull = button('Pull', icon='go-down-symbolic', on=lambda: self.op(G.pull))
         self.b_push = button('Push', icon='go-up-symbolic', css=['suggested-action'], on=lambda: self.op(G.push))
         self.op_widgets = [self.b_fetch, self.b_pull, self.b_push]
@@ -560,7 +560,7 @@ class GitPage(Page):
         csw.add_css_class('card')
         right.append(label('Nội dung commit (dòng đầu là tiêu đề)', ['dim-label', 'caption'], xalign=0))
         right.append(csw)
-        self.b_commit = button('Commit', icon='emblem-ok-symbolic', css=['suggested-action'], on=lambda: self.commit(False))
+        self.b_commit = button('Commit', icon='object-select-symbolic', css=['suggested-action'], on=lambda: self.commit(False))
         self.b_commit_push = button('Commit & Push', icon='go-up-symbolic', on=lambda: self.commit(True))
         crow = hbox(8, halign=Gtk.Align.END, margin_bottom=10)
         crow.append(self.b_commit)

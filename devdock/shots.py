@@ -11,7 +11,12 @@ def snapshot(win, path):
     p.snapshot(s, win.get_width(), win.get_height())
     node = s.to_node()
     if node is None:
-        print(f'[shots] không có nội dung để chụp: {path} size={win.get_width()}x{win.get_height()} mapped={win.get_mapped()} visible={win.is_visible()} active={win.is_active()}', file=sys.stderr)
+        content = win.get_content()
+        s = Gtk.Snapshot()
+        content.get_parent().snapshot_child(content, s)
+        node = s.to_node()
+    if node is None:
+        print(f"[shots] không có nội dung để chụp: {path} size={win.get_width()}x{win.get_height()} mapped={win.get_mapped()} visible={win.is_visible()} active={win.get_property('is-active')}", file=sys.stderr)
         return False
     win.get_native().get_renderer().render_texture(node, None).save_to_png(path)
     return True

@@ -4,7 +4,7 @@ import os
 import time
 
 DEFAULTS = {
-    'theme': 'system', 'module': 'projects', 'project_roots': [], 'project_extra': [], 'scan_depth': 3, 'services': [],
+    'theme': 'synk', 'synk_theme_initialized': False, 'module': 'projects', 'project_roots': [], 'project_extra': [], 'scan_depth': 3, 'services': [],
     # DiskCleaner
     'trash_large': True, 'min_mb': 5, 'large_mb': 200, 'scan_large': True, 'dup_scan': True, 'dup_mb': 10,
     'ignored': [], 'ignored_titles': {}, 'total_freed': 0, 'clean_count': 0, 'last_scan': None, 'first_run': None,
@@ -31,8 +31,15 @@ class Store(dict):
                 self.update({k: v for k, v in json.load(f).items() if k in DEFAULTS})
         except (OSError, ValueError):
             pass
+        changed = False
         if not self['first_run']:
             self['first_run'] = time.time()
+            changed = True
+        if not self['synk_theme_initialized']:
+            self['theme'] = 'synk'
+            self['synk_theme_initialized'] = True
+            changed = True
+        if changed:
             self.save()
 
     def save(self):

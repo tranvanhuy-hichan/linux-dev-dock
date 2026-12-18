@@ -84,7 +84,7 @@ class WatchPage(Page):
         ]
         self.table = DataTable(cols, key=lambda d: d['key'], on_select=lambda d: self.bar.select(d['name'] if d else None, (f"PID {d['pid']} · {human(d['rss'])} · CPU {d['cpu']:.0f}%") if d else ''))
         self.table.sort_by(4, True)
-        self.empty = Adw.StatusPage(icon_name='emblem-ok-symbolic', title='Không có tiến trình nào vượt ngưỡng', description='Các tiến trình giữ quá nhiều RAM/CPU liên tục sẽ hiện ở đây.', vexpand=True)
+        self.empty = Adw.StatusPage(icon_name='object-select-symbolic', title='Không có tiến trình nào vượt ngưỡng', description='Các tiến trình giữ quá nhiều RAM/CPU liên tục sẽ hiện ở đây.', vexpand=True)
         self.hog_stack = Gtk.Stack(vexpand=True)
         self.hog_stack.add_named(self.table, 'table')
         self.hog_stack.add_named(self.empty, 'empty')
@@ -186,10 +186,10 @@ class WatchPage(Page):
         self.cooldown.connect('notify::value', lambda w, _p: self.set_general('cooldown_min', w.get_value()))
         g2.add(self.cooldown)
         box.append(g2)
-        g3 = Adw.PreferencesGroup(title='Chạy nền', description='Mặc định giám sát chỉ chạy khi cửa sổ DevDock còn mở. Bật các mục dưới đây để cảnh báo cả khi bạn đã đóng cửa sổ.')
+        g3 = Adw.PreferencesGroup(title='Chạy nền', description='Mặc định giám sát chỉ chạy khi cửa sổ Synk còn mở. Bật các mục dưới đây để cảnh báo cả khi bạn đã đóng cửa sổ.')
         self.bg_row = Adw.SwitchRow(title='Tiếp tục giám sát khi đóng cửa sổ', active=bool(cfg['background']),
-                                    subtitle='Đóng cửa sổ chỉ ẩn DevDock: một tiến trình nhỏ (khoảng 100–150 MB RAM, dưới 2% CPU) vẫn chạy để giám sát và giữ các dev service. '
-                                             'Mở lại bằng lệnh devdock hoặc bấm vào thông báo; thoát hẳn bằng menu ☰ → Thoát hẳn DevDock.')
+                                    subtitle='Đóng cửa sổ chỉ ẩn Synk: một tiến trình nhỏ (khoảng 100–150 MB RAM, dưới 2% CPU) vẫn chạy để giám sát và giữ các dev service. '
+                                             'Mở lại bằng lệnh devdock hoặc bấm vào thông báo; thoát hẳn bằng menu ☰ → Thoát hẳn Synk.')
         self.bg_row.connect('notify::active', lambda w, _p: self.set_background(w.get_active()))
         g3.add(self.bg_row)
         self.auto_row = Adw.SwitchRow(title='Tự khởi động cùng máy', active=W.autostart_enabled())
@@ -265,7 +265,7 @@ class WatchPage(Page):
         bar.append(self.clear_btn)
         root.append(bar)
         self.hist_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=['boxed-list'])
-        self.hist_empty = Adw.StatusPage(icon_name='emblem-ok-symbolic', title='Chưa có cảnh báo nào', description='Mọi sự cố được phát hiện sẽ được ghi lại ở đây (tối đa 200 mục gần nhất).', vexpand=True)
+        self.hist_empty = Adw.StatusPage(icon_name='object-select-symbolic', title='Chưa có cảnh báo nào', description='Mọi sự cố được phát hiện sẽ được ghi lại ở đây (tối đa 200 mục gần nhất).', vexpand=True)
         self.hist_stack = Gtk.Stack(vexpand=True)
         self.hist_stack.add_named(Gtk.ScrolledWindow(child=self.hist_list, hscrollbar_policy=Gtk.PolicyType.NEVER), 'list')
         self.hist_stack.add_named(self.hist_empty, 'empty')

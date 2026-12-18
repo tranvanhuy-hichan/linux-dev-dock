@@ -33,7 +33,7 @@ class PerfPage(Page):
         self.hdr_end = [icon_btn('view-refresh-symbolic', 'Làm mới', lambda: self.refresh(force=True))]
 
         top = content_box()
-        top.set_margin_bottom(0)
+        top.set_margin_bottom(12)
         cards = hbox(12, homogeneous=True)
         self.spark = Sparkline((.96, .55, .1), 40, 110)
         self.c_temp = card('Nhiệt độ CPU', '—', '', self.spark)
@@ -96,11 +96,14 @@ class PerfPage(Page):
         self.r_chg.connect('notify::value', lambda *_: self.stage('charge_end', int(self.r_chg.get_value())))
         self.g_bat.add(self.r_chg)
         # full width: các nhóm tự chia cột (FlowBox bỏ qua nhóm đang ẩn); không dùng Adw.PreferencesPage vì nó giới hạn bề rộng ~600px
-        flow = Gtk.FlowBox(homogeneous=True, min_children_per_line=1, max_children_per_line=2, selection_mode=Gtk.SelectionMode.NONE, column_spacing=12, row_spacing=18,
-                           valign=Gtk.Align.START, margin_start=12, margin_end=12, margin_top=12, margin_bottom=12)
+        flow = Gtk.FlowBox(homogeneous=False, min_children_per_line=1, max_children_per_line=2,
+                           selection_mode=Gtk.SelectionMode.NONE, column_spacing=12, row_spacing=18,
+                           valign=Gtk.Align.START)
         for g in (self.g_prof, self.g_cpu, self.g_msi, self.g_bat):
             flow.append(g)
-        pg = Gtk.ScrolledWindow(child=flow, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
+        top.append(flow)
+        self.scroller = Gtk.ScrolledWindow(child=top, vexpand=True,
+                                          hscrollbar_policy=Gtk.PolicyType.NEVER)
 
         self.bar = Gtk.ActionBar(revealed=False)
         self.bar_text = label('', ['heading'], ellipsize=3, hexpand=True)
@@ -110,8 +113,7 @@ class PerfPage(Page):
         self.bar.pack_end(self.b_apply)
         self.bar.pack_end(self.b_undo)
         outer = vbox(0)
-        outer.append(top)
-        outer.append(pg)
+        outer.append(self.scroller)
         outer.append(self.bar)
         self.set_child(outer)
         self.every(2, self.refresh)

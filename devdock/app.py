@@ -10,47 +10,38 @@ gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
-from . import APP_ID, __version__  # noqa: E402
+from . import APP_ID, APP_NAME, __version__  # noqa: E402
 from .store import Store  # noqa: E402
-from .ui import CSS, label  # noqa: E402
+from .ui import CSS, label, compact_switcher  # noqa: E402
+from .theme import SYNK_CSS  # noqa: E402
 
 ICON_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'icons')
 
 # Sidebar: mục đơn hoặc mục gộp ('hub' = nhiều trang liên quan chuyển qua tab ở thanh tiêu đề, xem TOOLS).
 MODULES = [
-    # (id, tên, icon, lớp trang | 'hub', nhóm)
-    ('dashboard', 'Tổng quan', 'go-home-symbolic', 'devdock.pages.dashboard:DashboardPage', 'Trang chủ'),
+    ('dashboard', 'Trang chủ', 'go-home-symbolic', 'devdock.pages.dashboard:DashboardPage', 'Trang chủ'),
     ('project', 'Dự án', 'folder-symbolic', 'hub', 'Làm việc'),
-    ('run', 'Dev Services', 'media-playback-start-symbolic', 'hub', 'Làm việc'),
-    ('docker', 'DockerDesk', 'package-x-generic-symbolic', 'devdock.pages.docker:DockerPage', 'Hạ tầng'),
-    ('data', 'Dữ liệu & API', 'drive-multidisk-symbolic', 'hub', 'Hạ tầng'),
-    ('system', 'Hệ thống', 'utilities-system-monitor-symbolic', 'hub', 'Hệ thống'),
-    ('ollama', 'Ollama AI', 'chat-bubble-text-symbolic', 'devdock.pages.ollama:OllamaPage', 'AI'),
+    ('logs', 'Log', 'utilities-terminal-symbolic', 'devdock.pages.logs:LogsPage', 'Làm việc'),
+    ('ports', 'Cổng mạng', 'network-transmit-receive-symbolic', 'devdock.pages.ports:PortsPage', 'Làm việc'),
+    ('docker', 'Docker', 'package-x-generic-symbolic', 'devdock.pages.docker:DockerPage', 'Hạ tầng'),
+    ('database', 'CSDL', 'drive-multidisk-symbolic', 'devdock.pages.database:DatabasePage', 'Hạ tầng'),
+    ('system', 'Hệ thống', 'video-display-symbolic', 'hub', 'Hệ thống'),
+    ('cleaner', 'Dọn đĩa', 'edit-clear-all-symbolic', 'devdock.pages.cleaner:CleanerPage', 'Hệ thống'),
 ]
-# Trang con của từng mục gộp: (id, tiêu đề tab, icon, lớp trang). Id con vẫn dùng được với select_module / window.pages.
+# Trang con của các mục gộp vẫn mở được bằng id riêng.
 TOOLS = {
     'project': [('projects', 'Projects', 'folder-symbolic', 'devdock.pages.projects:ProjectsPage'),
                 ('git', 'Git', 'media-playlist-repeat-symbolic', 'devdock.pages.gitpage:GitPage'),
-                ('deps', 'Dependency', 'software-update-available-symbolic', 'devdock.pages.deps:DepsPage'),
-                ('secrets', 'Secrets', 'channel-secure-symbolic', 'devdock.pages.secrets:SecretsPage'),
                 ('env', 'Env', 'dialog-password-symbolic', 'devdock.pages.envs:EnvPage')],
-    'run': [('services', 'Services', 'media-playback-start-symbolic', 'devdock.pages.services:ServicesPage'),
-            ('ports', 'Cổng mạng', 'network-transmit-receive-symbolic', 'devdock.pages.ports:PortsPage'),
-            ('logs', 'Log', 'utilities-terminal-symbolic', 'devdock.pages.logs:LogsPage')],
-    'data': [('database', 'Database', 'drive-multidisk-symbolic', 'devdock.pages.database:DatabasePage'),
-             ('api', 'API Tester', 'send-to-symbolic', 'devdock.pages.apitester:ApiPage')],
-    'system': [('sysmon', 'Tài nguyên', 'utilities-system-monitor-symbolic', 'devdock.pages.sysmon:SysMonitorPage'),
-               ('perf', 'Hiệu năng', 'speedometer-symbolic', 'devdock.pages.perf:PerfPage'),
-               ('memory', 'Bộ nhớ', 'media-flash-symbolic', 'devdock.pages.memory:MemoryPage'),
-               ('watch', 'Cảnh báo', 'dialog-warning-symbolic', 'devdock.pages.watchdog:WatchPage'),
-               ('cleaner', 'Dọn đĩa', 'edit-clear-all-symbolic', 'devdock.pages.cleaner:CleanerPage')],
+    'system': [('perf', 'Hiệu năng', 'system-run-symbolic', 'devdock.pages.perf:PerfPage'),
+               ('memory', 'Bộ nhớ', 'media-flash-symbolic', 'devdock.pages.memory:MemoryPage')],
 }
 TOOL_HUB = {tid: hub for hub, tools in TOOLS.items() for tid, *_r in tools}
 TOOL_NAME = {tid: title for tools in TOOLS.values() for tid, title, *_r in tools}
 
 
 # màu dịu cho từng module (tên lớp CSS c-<màu>)
-MODULE_COLOR = {'dashboard': 'blue', 'project': 'amber', 'run': 'green', 'docker': 'sky', 'data': 'indigo', 'system': 'cyan', 'ollama': 'pink'}
+MODULE_COLOR = {'dashboard': 'blue', 'project': 'amber', 'logs': 'green', 'ports': 'teal', 'docker': 'sky', 'database': 'indigo', 'system': 'cyan', 'cleaner': 'orange'}
 
 
 class Palette(Adw.Dialog):
@@ -107,12 +98,10 @@ class Palette(Adw.Dialog):
 
 class MainWindow(Adw.ApplicationWindow):
     def __init__(self, app, store):
-        super().__init__(application=app, title='DevDock', default_width=1280, default_height=820)
+        super().__init__(application=app, title=APP_NAME, default_width=1120, default_height=750)
         self.set_size_request(760, 520)
         self.store = store
         self.pages = {}
-        from .lib.services import ServiceManager
-        self.services = ServiceManager()  # dùng chung cho Dev Services và Log Viewer
         self.current = None
         self.toasts = Adw.ToastOverlay()
 
@@ -132,15 +121,49 @@ class MainWindow(Adw.ApplicationWindow):
             row.set_child(line)
             self.nav.append(row)
         self.nav.connect('row-selected', lambda _l, r: r and self.show_module(r.mid))
+        self.top_nav = Gtk.Box(spacing=2, css_classes=['module-nav'], halign=Gtk.Align.CENTER)
+        self.module_buttons = {}
+        self.tool_menu_items = {}
+        self.tool_menu_indicators = {}
+        for mid, name, icon, *_ in MODULES:
+            line = Gtk.Box(spacing=5)
+            line.append(Gtk.Image(icon_name=icon, pixel_size=14))
+            line.append(Gtk.Label(label=name))
+            if mid in TOOLS:
+                rows = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, css_classes=['tool-menu-rows'])
+                popover = Gtk.Popover(child=rows, autohide=True, has_arrow=False,
+                                      position=Gtk.PositionType.BOTTOM, css_classes=['tool-menu'])
+                for tid, title, tool_icon, _spec in TOOLS[mid]:
+                    menu_line = Gtk.Box(spacing=10)
+                    menu_line.append(Gtk.Image(icon_name=tool_icon, pixel_size=17))
+                    menu_line.append(label(title, hexpand=True))
+                    selected = Gtk.Image(icon_name='object-select-symbolic', pixel_size=14, opacity=0)
+                    menu_line.append(selected)
+                    item = Gtk.Button(child=menu_line, css_classes=['flat', 'tool-menu-item'])
+                    item.connect('clicked', lambda _, t=tid, p=popover: self._choose_tool(t, p))
+                    self.tool_menu_items[tid] = item
+                    self.tool_menu_indicators[tid] = selected
+                    rows.append(item)
+                btn = Gtk.MenuButton(popover=popover, css_classes=['flat', 'module-menu'],
+                                     tooltip_text='Chọn công cụ trong ' + name)
+                btn.set_child(line)
+            else:
+                btn = Gtk.Button(child=line, css_classes=['flat'], tooltip_text=name)
+                btn.connect('clicked', lambda _, m=mid: self.select_module(m))
+            self.module_buttons[mid] = btn
+            if mid == 'cleaner':
+                btn.add_css_class('cleanup-launcher')
+            else:
+                self.top_nav.append(btn)
         side_tv = Adw.ToolbarView()
         side_head = Adw.HeaderBar(show_end_title_buttons=False)
-        side_head.set_title_widget(Adw.WindowTitle(title='DevDock', subtitle='Bộ công cụ cho developer'))
+        side_head.set_title_widget(Adw.WindowTitle(title=APP_NAME, subtitle='Bộ công cụ cho developer'))
         side_tv.add_top_bar(side_head)
         side_tv.set_content(Gtk.ScrolledWindow(child=self.nav, vexpand=True))
         pal = Gtk.Button(label='Lệnh nhanh  (Ctrl+K)', css_classes=['flat'], margin_start=8, margin_end=8, margin_bottom=8, margin_top=4)
         pal.connect('clicked', lambda *_: self.open_palette())
         side_tv.add_bottom_bar(pal)
-        split.set_sidebar(Adw.NavigationPage(title='DevDock', child=side_tv))
+        split.set_sidebar(Adw.NavigationPage(title=APP_NAME, child=side_tv))
         # --- content
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=120)
         self.content_title = Adw.WindowTitle(title='')
@@ -149,29 +172,49 @@ class MainWindow(Adw.ApplicationWindow):
         head.set_title_widget(self.content_title)
         menu = Gio.Menu()
         sec = Gio.Menu()
+        sec.append('Giao diện: Synk (tối, xanh chanh)', 'win.theme::synk')
         sec.append('Giao diện: theo hệ thống', 'win.theme::system')
         sec.append('Giao diện: sáng', 'win.theme::light')
         sec.append('Giao diện: tối', 'win.theme::dark')
         menu.append_section(None, sec)
         menu.append('Lệnh nhanh', 'win.palette')
-        menu.append('Giới thiệu DevDock', 'win.about')
-        menu.append('Thoát hẳn DevDock (Ctrl+Q)', 'app.quit')
-        head.pack_end(Gtk.MenuButton(icon_name='open-menu-symbolic', menu_model=menu, primary=True, tooltip_text='Menu'))
+        menu.append(f'Giới thiệu {APP_NAME}', 'win.about')
+        menu.append(f'Thoát hẳn {APP_NAME} (Ctrl+Q)', 'app.quit')
+        self.context_menu = Gtk.MenuButton(icon_name='open-menu-symbolic', menu_model=menu, primary=True, tooltip_text='Menu')
+        head.pack_end(self.context_menu)
         tv = Adw.ToolbarView()
+        nav_bar = Adw.HeaderBar(css_classes=['module-bar'], show_back_button=False,
+                               decoration_layout=':minimize,maximize,close',
+                               centering_policy=Adw.CenteringPolicy.LOOSE)
+        brand = Gtk.Box(spacing=7, css_classes=['app-brand'], valign=Gtk.Align.CENTER)
+        brand.append(Gtk.Image(icon_name=APP_ID, pixel_size=34))
+        brand.append(label(APP_NAME, ['heading', 'brand-name']))
+        self.brand_version = label(f'v{__version__}', ['brand-version'], valign=Gtk.Align.CENTER)
+        brand.append(self.brand_version)
+        nav_bar.pack_start(brand)
+        nav_bar.set_show_title(False)
+        nav_bar.pack_start(self.top_nav)
+        nav_bar.pack_end(Gtk.MenuButton(icon_name='emblem-system-symbolic', menu_model=menu,
+                                        tooltip_text='Cài đặt và lệnh nhanh'))
+        nav_bar.pack_end(self.module_buttons['cleaner'])
+        tv.add_top_bar(nav_bar)
         tv.add_top_bar(head)
+        self.nav_bar, self.split = nav_bar, split
+        self._hdr_host = head
         tv.set_content(self.stack)
         split.set_content(Adw.NavigationPage(title='Nội dung', child=tv))
         self.toasts.set_child(split)
         self.set_content(self.toasts)
 
-        bp = Adw.Breakpoint.new(Adw.BreakpointCondition.parse('max-width: 900sp'))
-        bp.add_setter(split, 'collapsed', False)
         for name, cb, accel in (('palette', lambda *_: self.open_palette(), '<primary>k'), ('about', lambda *_: self.about(), None)):
             a = Gio.SimpleAction.new(name, None)
             a.connect('activate', cb)
             self.add_action(a)
             if accel:
                 app.set_accels_for_action(f'win.{name}', [accel])
+        tool_action = Gio.SimpleAction.new_stateful('go-tool', GLib.VariantType.new('s'), GLib.Variant('s', ''))
+        tool_action.connect('activate', lambda _a, value: self.select_module(value.get_string()))
+        self.add_action(tool_action)
         theme = Gio.SimpleAction.new_stateful('theme', GLib.VariantType.new('s'), GLib.Variant('s', store['theme']))
         theme.connect('activate', lambda act, v: (act.set_state(v), self.set_theme(v.get_string(), save=True)))
         self.add_action(theme)
@@ -183,30 +226,15 @@ class MainWindow(Adw.ApplicationWindow):
                 app.set_accels_for_action(f'win.go-{mid}', [f'<primary>{i}'])
         self.set_theme(store['theme'])
         self.connect('close-request', self._on_close)
-        # Giám sát tài nguyên chạy ở cấp ứng dụng (không cần mở trang Giám sát). Phải có trước khi dựng trang đầu tiên.
-        from .lib.watchdog import WatchService
-        self.watch = WatchService(self)
-        self.select_module('dashboard')  # luôn mở bằng trang tổng quan
-        self.watch.start()
-        if self.watch.config['background'] and hasattr(app, 'set_hold'):
-            app.set_hold(True)  # chế độ chạy nền: giữ ứng dụng sống khi cửa sổ bị ẩn
-
-    def close_decision(self):
-        """'hide' nếu bật "tiếp tục giám sát khi đóng cửa sổ" (ẩn cửa sổ, giữ ứng dụng sống), ngược lại 'quit'."""
-        return 'hide' if self.watch.config.get('background') else 'quit'
+        self.select_module('dashboard')
 
     def shutdown_all(self):
-        """Dọn dẹp trước khi thoát hẳn: dừng luồng của các trang, giám sát và các dev service (tránh tiến trình mồ côi)."""
-        self.watch.stop()
+        """Dừng các luồng của trang đang mở trước khi thoát."""
         for p in self.pages.values():
             if hasattr(p, 'shutdown'):
                 p.shutdown()
-        self.services.shutdown()
 
     def _on_close(self, *_):
-        if self.close_decision() == 'hide':
-            self.set_visible(False)  # dev service và giám sát vẫn chạy; mở lại bằng `devdock` hoặc bấm thông báo
-            return True
         self.shutdown_all()
         return False
 
@@ -234,6 +262,10 @@ class MainWindow(Adw.ApplicationWindow):
         cur = self.pages.get(self.current)
         return cur is page or getattr(cur, 'active_child', None) is page
 
+    def _choose_tool(self, tid, popover):
+        popover.popdown()
+        self.lookup_action('go-tool').activate(GLib.Variant('s', tid))
+
     def show_module(self, mid):
         if mid not in self.pages:
             spec = next(m for m in MODULES if m[0] == mid)
@@ -250,7 +282,13 @@ class MainWindow(Adw.ApplicationWindow):
             self.pages[mid] = page
             self.stack.add_named(page, mid)
         self.stack.set_visible_child_name(mid)
+        self.split.set_show_content(True)
         self.current = mid
+        for key, btn in self.module_buttons.items():
+            if key == mid:
+                btn.add_css_class('active-module')
+            else:
+                btn.remove_css_class('active-module')
         self.content_title.set_title(next(m[1] for m in MODULES if m[0] == mid))
         self.apply_header(self.pages[mid])
         if self.store['module'] != mid:
@@ -260,15 +298,45 @@ class MainWindow(Adw.ApplicationWindow):
     def apply_header(self, page):
         """Đặt tiêu đề/nút của trang lên thanh tiêu đề cửa sổ (chuẩn libadwaita: điều khiển theo ngữ cảnh nằm ở header)."""
         for w in self._hdr:
-            self.head.remove(w)
+            self._hdr_host.remove(w)
         self._hdr = []
+        synk = self.nav_bar.get_visible()
+        dashboard = synk and self.current == 'dashboard'
+        self.head.set_visible(not dashboard)
+        self._hdr_host = self.nav_bar if dashboard else self.head
         self.content_title.set_subtitle(getattr(page, 'hdr_subtitle', '') or '')
-        self.head.set_title_widget(getattr(page, 'hdr_title', None) or self.content_title)
+        active = getattr(page, 'active_child', None) or page
+        tid = page.stack.get_visible_child_name() if self.current in TOOLS else ''
+        self.lookup_action('go-tool').set_state(GLib.Variant('s', tid or ''))
+        for tool, item in self.tool_menu_items.items():
+            selected = tool == tid
+            self.tool_menu_indicators[tool].set_opacity(1 if selected else 0)
+            if selected:
+                item.add_css_class('selected-tool')
+            else:
+                item.remove_css_class('selected-tool')
+        if synk and not dashboard:
+            title = TOOL_NAME.get(tid, next(m[1] for m in MODULES if m[0] == self.current))
+            context = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER)
+            context.append(label(title, ['heading']))
+            source = getattr(active, 'hdr_title', None)
+            if source is not None:
+                selector = compact_switcher(source)
+                parent = selector.get_parent()
+                if parent is not None:
+                    if isinstance(parent, Gtk.Box):
+                        parent.remove(selector)
+                    elif parent is self.head:
+                        self.head.set_title_widget(None)
+                context.append(selector)
+            self.head.set_title_widget(context)
+        else:
+            self.head.set_title_widget(getattr(page, 'hdr_title', None) or self.content_title)
         for w in getattr(page, 'hdr_start', ()):
-            self.head.pack_start(w)
+            self._hdr_host.pack_start(w)
             self._hdr.append(w)
-        for w in reversed(list(getattr(page, 'hdr_end', ()))):  # pack_end: widget đầu tiên nằm ngoài cùng bên phải
-            self.head.pack_end(w)
+        for w in reversed(list(getattr(page, 'hdr_end', ()))):
+            self._hdr_host.pack_end(w)
             self._hdr.append(w)
 
     def open_logs(self, source):
@@ -288,8 +356,36 @@ class MainWindow(Adw.ApplicationWindow):
         self.toasts.add_toast(Adw.Toast(title=msg, timeout=4))
 
     def set_theme(self, name, save=False):
-        Adw.StyleManager.get_default().set_color_scheme({'light': Adw.ColorScheme.FORCE_LIGHT, 'dark': Adw.ColorScheme.FORCE_DARK}.get(name, Adw.ColorScheme.DEFAULT))
+        """'synk' = bộ màu riêng (ép nền tối); các giá trị khác dùng giao diện mặc định của libadwaita."""
+        display = Gdk.Display.get_default()
+        settings = Gtk.Settings.get_default()
+        if not hasattr(self, '_original_icon_theme'):
+            self._original_icon_theme = settings.get_property('gtk-icon-theme-name')
+        settings.set_property('gtk-icon-theme-name', 'Adwaita' if name == 'synk' else self._original_icon_theme)
+        prov = getattr(self, '_synk_prov', None)
+        if name == 'synk' and prov is None:
+            prov = self._synk_prov = Gtk.CssProvider()
+            prov.load_from_string(SYNK_CSS)
+            Gtk.StyleContext.add_provider_for_display(display, prov, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
+        elif name != 'synk' and prov is not None:
+            Gtk.StyleContext.remove_provider_for_display(display, prov)
+            self._synk_prov = None
+        self.head.set_show_back_button(name != 'synk')
+        self.head.set_show_start_title_buttons(name != 'synk')
+        self.head.set_show_end_title_buttons(name != 'synk')
+        self.context_menu.set_visible(name != 'synk')
+        self.nav_bar.set_visible(name == 'synk')
+        for page in self.pages.values():
+            if hasattr(page, 'set_compact'):
+                page.set_compact(name == 'synk')
+        self.split.set_collapsed(name == 'synk')
+        self.split.set_show_content(True)
+        scheme = {'light': Adw.ColorScheme.FORCE_LIGHT, 'dark': Adw.ColorScheme.FORCE_DARK, 'synk': Adw.ColorScheme.FORCE_DARK}
+        Adw.StyleManager.get_default().set_color_scheme(scheme.get(name, Adw.ColorScheme.DEFAULT))
+        if self.current in self.pages:
+            self.apply_header(self.pages[self.current])
         if save:
+            self.lookup_action('theme').set_state(GLib.Variant('s', name))
             self.store['theme'] = name
             self.store.save()
 
@@ -298,13 +394,13 @@ class MainWindow(Adw.ApplicationWindow):
         for hub, tools in TOOLS.items():
             hub_name = next(m[1] for m in MODULES if m[0] == hub)
             items += [{'label': f'Mở {title}', 'hint': hub_name, 'run': lambda tid=tid: self.select_module(tid)} for tid, title, *_r in tools]
-        items += [{'label': 'Giao diện sáng', 'run': lambda: self.set_theme('light', True)}, {'label': 'Giao diện tối', 'run': lambda: self.set_theme('dark', True)},
+        items += [{'label': 'Giao diện Synk', 'run': lambda: self.set_theme('synk', True)}, {'label': 'Giao diện sáng', 'run': lambda: self.set_theme('light', True)}, {'label': 'Giao diện tối', 'run': lambda: self.set_theme('dark', True)},
                   {'label': 'Giao diện theo hệ thống', 'run': lambda: self.set_theme('system', True)}]
         Palette(items).present(self)
 
     def about(self):
-        Adw.AboutDialog(application_name='DevDock', application_icon=APP_ID, version=__version__, developer_name='DevDock',
-                        comments='Trung tâm cho developer: quản lý project, dev services, file .env, log, giám sát hệ thống, Docker và dọn đĩa. GTK4/libadwaita.',
+        Adw.AboutDialog(application_name=APP_NAME, application_icon=APP_ID, version=__version__, developer_name='Synk',
+                        comments='Quản lý dự án, Git, file .env, log, cổng mạng, Docker, database, bộ nhớ, hiệu năng và dọn đĩa. GTK4/libadwaita.',
                         license_type=Gtk.License.MIT_X11, website='https://github.com/tranvanhuy-hichan/dev-dock').present(self)
 
 
@@ -315,35 +411,23 @@ class App(Adw.Application):
         flags = Gio.ApplicationFlags.HANDLES_COMMAND_LINE | (Gio.ApplicationFlags.NON_UNIQUE if isolated else Gio.ApplicationFlags.DEFAULT_FLAGS)
         super().__init__(application_id=APP_ID, flags=flags)
         self.win = None
-        self._held = False
-
-    def set_hold(self, on):
-        """Giữ ứng dụng sống kể cả khi không còn cửa sổ nào hiện (chế độ giám sát nền)."""
-        if on and not self._held:
-            self.hold()
-            self._held = True
-        elif not on and self._held:
-            self.release()
-            self._held = False
 
     def do_command_line(self, cl):
-        """`devdock --hidden` (autostart): khởi động không hiện cửa sổ, nhưng CHỈ khi đã bật chạy nền — nếu không thì hiện cửa sổ như thường."""
-        from .lib.watchdog import load_config
-        hidden = '--hidden' in (cl.get_arguments() or [])
-        if hidden and load_config()['background'] and self.win is None:
-            self.win = MainWindow(self, self.store)  # tạo nhưng không present
-        else:
+        # Bỏ qua lệnh khởi chạy nền từ cấu hình tự khởi động của phiên bản cũ.
+        if '--hidden' not in (cl.get_arguments() or []):
             self.activate()
         return 0
 
     def do_startup(self):
         Adw.Application.do_startup(self)
+        GLib.set_application_name(APP_NAME)
         self.store = Store()
         prov = Gtk.CssProvider()
         prov.load_from_string(CSS)
         display = Gdk.Display.get_default()
         Gtk.StyleContext.add_provider_for_display(display, prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-        Gtk.IconTheme.get_for_display(display).add_search_path(ICON_DIR)
+        icons = Gtk.IconTheme.get_for_display(display)
+        icons.set_search_path([ICON_DIR, *icons.get_search_path()])
         Gtk.Window.set_default_icon_name(APP_ID)
         self.set_accels_for_action('app.quit', ['<primary>q'])
         sh = Gio.SimpleAction.new('show', None)

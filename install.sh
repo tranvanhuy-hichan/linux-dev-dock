@@ -49,4 +49,4 @@ install -m 644 "$SRC/data/icons/hicolor/scalable/apps/$APP_ID.svg" "$ICONS/scala
 sed "s|^Exec=.*|Exec=$BIN|" "$SRC/data/$APP_ID.desktop" > "$DESKTOP"
 chmod 644 "$DESKTOP"
 refresh
-echo "Đã cài DevDock. Mở từ menu ứng dụng ('DevDock') hoặc chạy: devdock"
+echo "Đã cài Synk. Mở từ menu ứng dụng ('Synk') hoặc chạy: devdock"

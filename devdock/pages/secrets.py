@@ -87,7 +87,7 @@ class SecretsPage(Page):
         self.b_code = button('Mở trong VS Code', icon='document-edit-symbolic', css=['flat'], on=self.open_file)
         self.b_cmd = button('Sao chép lệnh gỡ', icon='edit-copy-symbolic', css=['flat'], on=self.copy_untrack)
         self.b_ign = button('Thêm vào .gitignore', icon='list-add-symbolic', css=['flat'], on=self.add_gitignore)
-        self.b_skip = button('Bỏ qua (an toàn)', icon='emblem-ok-symbolic', css=['flat'], on=self.skip)
+        self.b_skip = button('Bỏ qua (an toàn)', icon='object-select-symbolic', css=['flat'], on=self.skip)
         self.bar.add(self.b_code, self.b_cmd, self.b_ign, self.b_skip)
         outer = vbox(0)
         outer.append(root)

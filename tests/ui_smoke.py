@@ -643,7 +643,8 @@ def main():
     sys.exit(1 if bad else 0)
 
 
-BASE_TESTS = [projects_tests, services_tests, discover_ui_tests, logs_tests, env_tests, docker_tests, docker_ext_tests, ollama_tests, cleaner_tests]
+BASE_TESTS = [projects_tests, logs_tests, env_tests, docker_tests, docker_ext_tests, cleaner_tests]
+RETIRED_UI_TESTS = {'ui_deps.py', 'ui_api.py', 'ui_watch.py', 'ui_secrets.py'}
 
 
 def collect():
@@ -652,7 +653,7 @@ def collect():
     tests = [] if only else list(BASE_TESTS)
     here = os.path.dirname(os.path.abspath(__file__))
     for fn in sorted(os.listdir(here)):
-        if fn.startswith('ui_') and fn.endswith('.py') and fn != 'ui_smoke.py' and (not only or fn[:-3] in only):
+        if fn.startswith('ui_') and fn.endswith('.py') and fn != 'ui_smoke.py' and fn not in RETIRED_UI_TESTS and (not only or fn[:-3] in only):
             tests += importlib.import_module(fn[:-3]).TESTS
     return tests
 

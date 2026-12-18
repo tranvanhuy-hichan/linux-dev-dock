@@ -44,6 +44,9 @@ def perf_tests(win):
         return True, ''
     pg.prof_run = fake_prof
     check('page reads fake machine state', reload(pg, lambda: pg.state is not None and pg.state['temps']['cpu'] == 96.0 and pg.profile == 'performance'))
+    check('all performance sections use one scroll container',
+          pg.c_temp[0].is_ancestor(pg.scroller) and pg.g_cpu.is_ancestor(pg.scroller)
+          and pg.g_msi.is_ancestor(pg.scroller) and not pg.bar.is_ancestor(pg.scroller))
     check('temp card shows 96°C and hot strip', pg.c_temp[1].get_text() == '96°C' and pg.hot.get_visible(), pg.c_temp[1].get_text())
     check('fan card shows rpm', pg.c_fan[1].get_text() == '3582 RPM', pg.c_fan[1].get_text())
     check('battery card shows capacity and limit', '97%' == pg.c_bat[1].get_text() and 'dừng sạc ở 100%' in pg.c_bat[2].get_text())

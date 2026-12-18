@@ -1,4 +1,4 @@
-"""Log Viewer: xem log trực tiếp từ Docker, journal, file và dev service; lọc, tô màu theo mức lỗi, tạm dừng, lưu."""
+"""Log Viewer: xem log trực tiếp từ Docker, journal và file; lọc, tô màu theo mức lỗi, tạm dừng, lưu."""
 import os
 from collections import deque
 
@@ -63,11 +63,11 @@ class LogsPage(Page):
         self.buf = self.tv.get_buffer()
         for lv, c in COLORS.items():
             self.buf.create_tag(lv, foreground=c)
-        self.buf.create_tag('hit', background='#3584e466')
+        self.buf.create_tag('hit', background='#d7f55e55')
         self.sw = Gtk.ScrolledWindow(child=self.tv, vexpand=True)
         self.sw.add_css_class('codebox')
         self.stack = Gtk.Stack(vexpand=True)
-        self.stack.add_named(Adw.StatusPage(icon_name='utilities-terminal-symbolic', title='Chọn nguồn log', description='Chọn một container, dev service, journal hoặc mở một file log ở bên trái.'), 'empty')
+        self.stack.add_named(Adw.StatusPage(icon_name='utilities-terminal-symbolic', title='Chọn nguồn log', description='Chọn một container, journal hoặc mở một file log ở bên trái.'), 'empty')
         self.stack.add_named(self.sw, 'log')
         right.append(self.stack)
         self.status = label('', ['dim-label', 'caption'], xalign=0, ellipsize=3, margin_top=2)
@@ -78,9 +78,9 @@ class LogsPage(Page):
 
     # ---- nguồn
     def _header(self, row, before):
-        group = row.source[0] if row.source[0] in ('docker', 'service', 'file') else 'system'
-        prev = None if before is None else (before.source[0] if before.source[0] in ('docker', 'service', 'file') else 'system')
-        names = {'docker': 'Docker containers', 'service': 'Dev services', 'system': 'Hệ thống', 'file': 'Tệp'}
+        group = row.source[0] if row.source[0] in ('docker', 'file') else 'system'
+        prev = None if before is None else (before.source[0] if before.source[0] in ('docker', 'file') else 'system')
+        names = {'docker': 'Docker containers', 'system': 'Hệ thống', 'file': 'Tệp'}
         row.set_header(label(names[group], ['dim-label', 'caption'], margin_top=10, margin_bottom=2, margin_start=12) if group != prev else None)
 
     def refresh_sources(self):
@@ -93,8 +93,6 @@ class LogsPage(Page):
         out = []
         for c in self.docker_rows:
             out.append((('docker', c['id'], c['name']), c['name'], f"{c['state']} · {c['image']}"))
-        for s in self.window.store['services']:
-            out.append((('service', s['id'], s['name']), s['name'], 'dev service'))
         out.append((('journal',), 'Journal hệ thống', 'journalctl -f'))
         out.append((('journal-user',), 'Journal người dùng', 'journalctl --user -f'))
         for f in self.window.store['log_files']:
@@ -162,7 +160,7 @@ class LogsPage(Page):
         self.buf.set_text('', -1)
         self.shown = 0
         self.err.set_visible(False)
-        self.stream = L.open_stream(source, self.window.services)
+        self.stream = L.open_stream(source)
         if self.stream.error:
             self.err.set_text(self.stream.error)
             self.err.set_visible(True)

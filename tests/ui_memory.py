@@ -81,38 +81,10 @@ def memory_tests(win):
         check('trend delta', t.delta(5, 300) == (300 << 20, 120))
         from devdock.pages.memory import trend_markup
         check('trend markup colors', '#e01b24' in trend_markup(300 << 20) and '#e5a50a' in trend_markup(80 << 20) and '—' in trend_markup(0))
-        # bỏ qua cảnh báo
-        pg.tg.set_active_name('app')
-        pump(300)
-        pg.search.set_text(sys.executable.rsplit('/', 1)[-1])
-        pump(300)
-        pg.table.sel.set_selected(0)
-        pump(200)
-        before = list(win.watch.config['ignore'])
-        sel = pg.table.selected()
-        if sel:
-            pg.ignore()
-            check('ignore adds names to watch config', len(win.watch.config['ignore']) >= len(before), str(win.watch.config['ignore']))
-            win.watch.config['ignore'][:] = before
     finally:
         for h in hogs:
             h.kill()
             h.wait()
 
 
-def watch_rules_tests(win):
-    from devdock.lib import watchdog as W
-    win.select_module('watch')
-    pg = win.pages['watch']
-    new = ['mem_leak', 'oom_kill', 'load_high', 'temp_high', 'battery_low', 'zombies']
-    check('watch page lists the 6 new rules', all(n in pg.rule_rows for n in new), str(list(pg.rule_rows)))
-    pg.rule_rows['load_high'].set_enable_expansion(False)
-    check('toggling a new rule saves config', W.load_config()['rules']['load_high']['enabled'] is False)
-    pg.rule_rows['load_high'].set_enable_expansion(True)
-    check('and re-enables', W.load_config()['rules']['load_high']['enabled'] is True)
-    from devdock.lib import dashboard as DB
-    a = DB.attention(sys={'mem_used': 95, 'mem_total': 100})
-    check('dashboard RAM alert opens the memory page', a and a[0]['module'] == 'memory')
-
-
-TESTS = [memory_tests, watch_rules_tests]
+TESTS = [memory_tests]

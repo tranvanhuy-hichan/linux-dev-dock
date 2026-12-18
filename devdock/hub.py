@@ -18,6 +18,7 @@ class Hub(Adw.Bin):
         super().__init__()
         self.window, self.tools = window, tools
         self.children = {}
+        self.inner_rows = {}
         self.stack = Adw.ViewStack(vexpand=True)
         self.switcher = Adw.ViewSwitcher(stack=self.stack, policy=Adw.ViewSwitcherPolicy.WIDE)
         self.bins = {}
@@ -68,6 +69,8 @@ class Hub(Adw.Bin):
             body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
             row = Gtk.Box(halign=Gtk.Align.CENTER, margin_top=8, margin_bottom=2)
             row.append(sub)
+            row.set_visible(not self.window.nav_bar.get_visible())
+            self.inner_rows[tid] = row
             body.append(row)
             page.set_vexpand(True)
             body.append(page)
@@ -75,6 +78,10 @@ class Hub(Adw.Bin):
         self.window.pages[tid] = page
         self.bins[tid].set_child(body)
         return page
+
+    def set_compact(self, compact):
+        for row in self.inner_rows.values():
+            row.set_visible(not compact)
 
     def show_tab(self, tid):
         """Chuyển sang tab `tid` (dựng nếu chưa có) và trả về trang con."""

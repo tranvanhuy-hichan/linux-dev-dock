@@ -254,6 +254,14 @@ class Sparkline(Gtk.DrawingArea):
 
     def _draw(self, _a, cr, w, h):
         d = self.data
+        if self.has_css_class('monitor-chart'):
+            cr.set_source_rgba(.65, .65, .65, .15)
+            cr.set_line_width(1)
+            for i in range(1, 5):
+                y = h * i / 5
+                cr.move_to(0, y)
+                cr.line_to(w, y)
+            cr.stroke()
         if len(d) < 2:
             return
         m = self.max or max(max(d), 1e-9)
@@ -400,6 +408,48 @@ def toolbar(*widgets, spacing=8):
     for w in widgets:
         box.append(w)
     return box
+
+
+def compact_switcher(source):
+    """Biến bộ chuyển tab của trang thành menu thả xuống cùng trạng thái."""
+    if hasattr(source, '_compact_control'):
+        return source._compact_control
+    if isinstance(source, Adw.ViewSwitcher):
+        stack = source.get_stack()
+        pages = stack.get_pages()
+        names = [pages.get_item(i).get_name() for i in range(pages.get_n_items())]
+        titles = [pages.get_item(i).get_title() for i in range(pages.get_n_items())]
+        get_active = stack.get_visible_child_name
+        set_active = stack.set_visible_child_name
+        owner, prop = stack, 'visible-child-name'
+    elif isinstance(source, Adw.ToggleGroup):
+        toggles = [source.get_toggle(i) for i in range(source.get_n_toggles())]
+        names = [t.get_name() for t in toggles]
+        titles = [t.get_label() for t in toggles]
+        get_active = source.get_active_name
+        set_active = source.set_active_name
+        owner, prop = source, 'active-name'
+    else:
+        return source
+
+    control = Gtk.DropDown.new_from_strings(titles)
+    control.add_css_class('compact-switcher')
+
+    def sync(*_):
+        name = get_active()
+        if name in names and control.get_selected() != names.index(name):
+            control.set_selected(names.index(name))
+
+    def selected(*_):
+        index = control.get_selected()
+        if index < len(names) and names[index] != get_active():
+            set_active(names[index])
+
+    sync()
+    control.connect('notify::selected', selected)
+    owner.connect('notify::' + prop, sync)
+    source._compact_control = control
+    return control
 
 
 def content_box(spacing=12):

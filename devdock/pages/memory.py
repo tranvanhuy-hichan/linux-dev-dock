@@ -76,9 +76,8 @@ class MemoryPage(Page):
         root.append(self.table)
 
         self.bar = SelectionBar()
-        self.b_ign = button('Bỏ qua cảnh báo', icon='notifications-disabled-symbolic', css=['flat'], on=self.ignore)
         self.b_stop = button('Dừng', icon='process-stop-symbolic', css=['destructive-action'], on=self.stop)
-        self.bar.add(self.b_ign, self.b_stop)
+        self.bar.add(self.b_stop)
         outer = vbox(0)
         outer.append(root)
         outer.append(self.bar)
@@ -209,17 +208,3 @@ class MemoryPage(Page):
                 self.refresh()
             bg(lambda: M.stop_many(pids, wait=3.0, force=force), done)
         confirm(self.window, f'Dừng {what}?', body, 'Dừng', go)
-
-    def ignore(self):
-        d = self.table.selected()
-        if not d:
-            return
-        names = {d['name']} if d['kind'] == 'proc' else {n for n in (self.procs_name(p) for p in d['pids']) if n}
-        ig = self.window.watch.config['ignore']
-        added = [n for n in sorted(names) if n.lower() not in {x.lower() for x in ig}]
-        ig.extend(added)
-        self.window.watch.save()
-        self.toast(f"Sẽ không cảnh báo RAM/CPU về {', '.join(added) or d['name']} nữa (khôi phục ở Giám sát → Luật)")
-
-    def procs_name(self, pid):
-        return next((p['name'] for p in self.procs if p['pid'] == pid), '')

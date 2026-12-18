@@ -61,7 +61,7 @@ class RootsDialog(Adw.Dialog):
         hdr.pack_end(save)
         tv.add_top_bar(hdr)
         pg = Adw.PreferencesPage()
-        self.g_roots = Adw.PreferencesGroup(title='Thư mục gốc', description='DevDock quét các project nằm bên trong mỗi thư mục này.')
+        self.g_roots = Adw.PreferencesGroup(title='Thư mục gốc', description='Synk quét các project nằm bên trong mỗi thư mục này.')
         self.g_extra = Adw.PreferencesGroup(title='Project lẻ', description='Project nằm ngoài các thư mục trên. Thêm riêng từng cái.')
         g_depth = Adw.PreferencesGroup(title='Cách quét')
         self.depth = Adw.SpinRow.new_with_range(P.DEPTH_RANGE[0], P.DEPTH_RANGE[1], 1)
@@ -194,7 +194,7 @@ class ProjectsPage(Page):
         self.bar.add(
             linked(mk('code', 'VS Code', 'text-editor-symbolic', self.act_code), mk('term', 'Terminal', 'utilities-terminal-symbolic', self.act_term),
                    mk('folder', 'Thư mục', 'folder-symbolic', self.act_folder)),
-            linked(mk('fetch', 'Fetch', 'emblem-synchronizing-symbolic', self.act_fetch), mk('copy', 'Copy path', 'edit-copy-symbolic', self.act_copy)),
+            linked(mk('fetch', 'Fetch', 'view-refresh-symbolic', self.act_fetch), mk('copy', 'Copy path', 'edit-copy-symbolic', self.act_copy)),
             mk('clean', 'Dọn build', 'user-trash-symbolic', self.act_clean, ['destructive-action']))
         outer = vbox(0)
         outer.append(root)

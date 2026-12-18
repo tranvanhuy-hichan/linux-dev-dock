@@ -90,18 +90,5 @@ class AttentionTest(unittest.TestCase):
         self.assertEqual([x['level'] for x in a], ['bad', 'bad', 'info'])
 
 
-class HelpersTest(unittest.TestCase):
-    def test_greeting(self):
-        self.assertEqual([D.greeting(h) for h in (6, 12, 15, 20, 2)], ['Chào buổi sáng', 'Chào buổi trưa', 'Chào buổi chiều', 'Chào buổi tối', 'Chào buổi tối'])
-
-    def test_recent_projects_and_service_rows(self):
-        ps = [{'name': 'old', 'last_ts': 1}, {'name': 'new', 'last_ts': 9}, {'name': 'none'}]
-        self.assertEqual([p['name'] for p in D.recent_projects(ps, 2)], ['new', 'old'])
-        svcs = [{'id': str(i), 'name': f's{i}'} for i in range(9)]
-        rows, more = D.service_rows(svcs, {'5': {'state': 'running'}, '7': {'state': 'failed', 'rc': 3}}, 6)
-        self.assertEqual([r['id'] for r in rows[:2]], ['5', '7'])
-        self.assertEqual((len(rows), more, rows[1]['rc']), (6, 3, 3))
-
-
 if __name__ == '__main__':
     unittest.main()

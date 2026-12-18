@@ -192,7 +192,7 @@ class DatabasePage(Page):
         root.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
         # ---- phải
         self.rstack = Gtk.Stack(hexpand=True, vexpand=True)
-        self.empty = Adw.StatusPage(icon_name='drive-multidisk-symbolic', title='Chọn một kết nối', description='DevDock tự tìm PostgreSQL, MySQL/MariaDB và Redis trong các container đang chạy. Thêm file SQLite hoặc kết nối TCP bằng nút + ở thanh tiêu đề.')
+        self.empty = Adw.StatusPage(icon_name='drive-multidisk-symbolic', title='Chọn một kết nối', description='Synk tự tìm PostgreSQL, MySQL/MariaDB và Redis trong các container đang chạy. Thêm file SQLite hoặc kết nối TCP bằng nút + ở thanh tiêu đề.')
         self.rstack.add_named(self.empty, 'empty')
         self.rstack.add_named(self._sql_view(), 'sql')
         self.rstack.add_named(self._redis_view(), 'redis')
@@ -670,7 +670,7 @@ class DatabasePage(Page):
             self.render_history()
             self._clear(self.sql_holder)
             if res.notice:
-                self.sql_holder.append(Adw.StatusPage(icon_name='emblem-ok-symbolic', title=res.notice, vexpand=True))
+                self.sql_holder.append(Adw.StatusPage(icon_name='object-select-symbolic', title=res.notice, vexpand=True))
                 self.sql_status.set_text(f'{res.ms} ms')
                 if cls == 'write' and self.tbl:
                     self.load_data()

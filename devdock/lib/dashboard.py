@@ -6,10 +6,6 @@ import time
 LEVEL_ORDER = {'bad': 0, 'warn': 1, 'info': 2}
 
 
-def greeting(hour):
-    return 'Chào buổi sáng' if 5 <= hour < 11 else 'Chào buổi trưa' if 11 <= hour < 14 else 'Chào buổi chiều' if 14 <= hour < 18 else 'Chào buổi tối'
-
-
 def _pct(a, b):
     return (a / b * 100.0) if b else 0.0
 
@@ -92,16 +88,3 @@ def attention(sys=None, projects=None, services=None, docker=None, alerts=None, 
         add('warn', f'{len(recent)} cảnh báo trong 24 giờ qua', recent[0].get('title', ''), 'watch')
     out.sort(key=lambda a: LEVEL_ORDER[a['level']])
     return out
-
-
-def recent_projects(projects, n=6):
-    """Project hoạt động gần nhất (ưu tiên repo git)."""
-    return sorted([p for p in projects or []], key=lambda p: -(p.get('last_ts') or 0))[:n]
-
-
-def service_rows(services, statuses, n=6):
-    """Sắp xếp dev service cho thẻ nhanh: đang chạy → lỗi → còn lại. statuses: {id: {'state','pid','rc'}}."""
-    rank = {'running': 0, 'failed': 1}
-    rows = [{**s, 'state': (statuses.get(s['id']) or {}).get('state', 'stopped'), 'rc': (statuses.get(s['id']) or {}).get('rc')} for s in services or []]
-    rows.sort(key=lambda r: rank.get(r['state'], 2))
-    return rows[:n], max(0, len(rows) - n)

@@ -29,6 +29,7 @@ def parse_gpus(text):
 class Monitor:
     def __init__(self):
         self._net = psutil.net_io_counters(pernic=True)
+        self._disk_io = psutil.disk_io_counters()
         self._t = time.monotonic()
         self._gpu = (0.0, [])
         self._procs = {}
@@ -67,6 +68,12 @@ class Monitor:
             net.append({'name': name, 'rx_total': c.bytes_recv, 'tx_total': c.bytes_sent,
                         'rx_rate': max(0, c.bytes_recv - o.bytes_recv) / dt if o else 0.0, 'tx_rate': max(0, c.bytes_sent - o.bytes_sent) / dt if o else 0.0})
         self._net, self._t = cur, now
+        disk_io = psutil.disk_io_counters()
+        read_rate = write_rate = 0
+        if disk_io is not None and self._disk_io is not None:
+            read_rate = max(0, disk_io.read_bytes - self._disk_io.read_bytes) / dt
+            write_rate = max(0, disk_io.write_bytes - self._disk_io.write_bytes) / dt
+        self._disk_io = disk_io
         real = [n for n in net if n['name'] != 'lo']
         vm, sw = psutil.virtual_memory(), psutil.swap_memory()
         disks, seen = [], set()
@@ -87,6 +94,7 @@ class Monitor:
             'host': socket.gethostname(), 'os': f'{platform.system()} {platform.release()}', 'uptime': time.time() - psutil.boot_time(),
             'cpu_brand': self.cpu_brand, 'cpu_total': sum(cores) / len(cores) if cores else 0.0, 'cpu_cores': cores,
             'mem_used': vm.total - vm.available, 'mem_total': vm.total, 'swap_used': sw.used, 'swap_total': sw.total, 'load': load,
+            'disk_read': read_rate, 'disk_write': write_rate,
             'net': net, 'net_rx': sum(n['rx_rate'] for n in real), 'net_tx': sum(n['tx_rate'] for n in real), 'disks': disks, 'gpus': self._gpus(),
         }
 
